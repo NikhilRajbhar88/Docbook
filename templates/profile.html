@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}My Profile - DocBook{% endblock %}
+{% block content %}
+<div class="profile-header">
+  <div class="profile-avatar">{{ user.full_name[0] }}</div>
+  <div>
+    <h1>{{ user.full_name }}</h1>
+    <p class="profile-meta">@{{ user.username }} · {{ user.email }}</p>
+    <p class="profile-meta">Member since {{ user.created_at.strftime('%d %b %Y') }}</p>
+  </div>
+</div>
+
+<h2 class="section-title">My Appointments</h2>
+{% if appointments %}
+  {% for appt in appointments %}
+  <div class="order-card">
+    <div class="order-header">
+      <span class="order-id">Appointment #{{ appt.id }}</span>
+      <span class="order-status status-{{ appt.status|lower }}">{{ appt.status }}</span>
+      <span class="order-date">{{ appt.created_at.strftime('%d %b %Y') }}</span>
+    </div>
+    {% for item in appt.items %}
+    <div class="appt-item-row" style="padding:10px 20px;border-bottom:1px solid #f1f5f9">
+      <div>
+        <strong>{{ item.doctor_name }}</strong> — {{ item.specialty_name }}<br>
+        <small>👤 {{ item.patient_name }} · 📅 {{ item.appointment_date }} · ⏰ {{ item.time_slot }}</small>
+      </div>
+      <span>₹{{ '%.0f'|format(item.fee) }}</span>
+    </div>
+    {% endfor %}
+    <div class="order-footer">
+      <strong>Total: ₹{{ '%.2f'|format(appt.total_amount) }}</strong>
+      {% if appt.status == 'Pending' %}
+        <a href="{{ url_for('payment_page', appointment_id=appt.id) }}" class="btn btn-sm">Upload Payment</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <p>No appointments yet.</p>
+    <a href="{{ url_for('index') }}" class="btn">Book a Doctor</a>
+  </div>
+{% endif %}
+{% endblock %}

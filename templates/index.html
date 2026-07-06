@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Find Doctors - DocBook{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="hero-content">
+    <h1>Book Doctor Appointments Online</h1>
+    <p>Find trusted doctors, check availability and book instantly</p>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form method="get" class="filter-form">
+    <select name="specialty" onchange="this.form.submit()" class="filter-select">
+      <option value="">All Specialties</option>
+      {% for s in specialties %}
+        <option value="{{ s.id }}" {% if selected_specialty == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    {% if selected_specialty or query %}
+      <a href="{{ url_for('index') }}" class="clear-filter">✕ Clear</a>
+    {% endif %}
+  </form>
+  <p class="result-count">{{ doctors|length }} doctor(s) found</p>
+</div>
+
+<div class="doctor-grid">
+  {% for doctor in doctors %}
+  <div class="doctor-card">
+    <div class="doctor-img-wrap">
+      <img src="{{ url_for('uploaded_file', filename='doctors/' + doctor.image_filename) }}" alt="{{ doctor.name }}" class="doctor-img">
+      {% if doctor.discount_percentage > 0 %}
+        <span class="discount-badge">{{ doctor.discount_percentage }}% OFF</span>
+      {% endif %}
+    </div>
+    <div class="doctor-info">
+      <span class="specialty-tag">{{ doctor.specialty.name }}</span>
+      <h3>{{ doctor.name }}</h3>
+      <p class="qualification">{{ doctor.qualification }}</p>
+      <p class="experience">{{ doctor.experience_years }} years experience</p>
+      <div class="fee-row">
+        {% if doctor.discount_percentage > 0 %}
+          <span class="old-fee">₹{{ '%.0f'|format(doctor.consultation_fee) }}</span>
+        {% endif %}
+        <span class="new-fee">₹{{ '%.0f'|format(doctor.final_fee) }}</span>
+        <span class="slots">{{ doctor.available_slots }} slots left</span>
+      </div>
+      <a href="{{ url_for('doctor_detail', slug=doctor.slug) }}" class="btn btn-full">Book Appointment</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state"><p>No doctors found. <a href="{{ url_for('index') }}">View all doctors</a></p></div>
+  {% endfor %}
+</div>
+{% endblock %}

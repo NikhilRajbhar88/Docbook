@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Payment - DocBook{% endblock %}
+{% block content %}
+<div class="payment-layout">
+  <div class="payment-left">
+    <h2>Appointment #{{ appointment.id }}</h2>
+    {% for item in appointment.items %}
+    <div class="appt-item-row">
+      <div>
+        <strong>{{ item.doctor_name }}</strong>
+        <p class="specialty-tag sm">{{ item.specialty_name }}</p>
+        <p>👤 {{ item.patient_name }} &nbsp; 📅 {{ item.appointment_date }} &nbsp; ⏰ {{ item.time_slot }}</p>
+      </div>
+      <span class="fee-amount">₹{{ '%.0f'|format(item.fee) }}</span>
+    </div>
+    {% endfor %}
+    <div class="order-total">Total: <strong>₹{{ '%.2f'|format(appointment.total_amount) }}</strong></div>
+    <div class="qr-section">
+      <h3>Scan to Pay</h3>
+      <img src="{{ url_for('uploaded_file', filename='qr/upi_qr.png') }}" alt="UPI QR" class="qr-code">
+      <p class="qr-hint">Pay via GPay, PhonePe, Paytm or any UPI app</p>
+    </div>
+  </div>
+  <div class="payment-right">
+    <h2>Upload Payment Proof</h2>
+    <p>After payment, upload a screenshot to confirm your appointment.</p>
+    <form method="post" enctype="multipart/form-data" class="payment-form">
+      <div class="form-group">
+        <label>Payment Screenshot *</label>
+        <input type="file" name="payment_screenshot" accept="image/*" required class="file-input">
+      </div>
+      <button type="submit" class="btn btn-large btn-full">✅ Confirm Appointment</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

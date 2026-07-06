@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Doctor Appointments{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="navbar">
+  <div class="container nav-wrap">
+    <a href="{{ url_for('index') }}" class="logo">🏥 DocBook</a>
+    <form action="{{ url_for('index') }}" method="get" class="search-form">
+      <input type="text" name="q" placeholder="Search doctors, specialties..." value="{{ request.args.get('q', '') }}">
+      <button type="submit">Search</button>
+    </form>
+    <nav class="nav-links">
+      <a href="{{ url_for('index') }}">Home</a>
+      {% if current_user %}
+        <a href="{{ url_for('booking_cart') }}" class="cart-link">🗓 Bookings <span class="cart-badge">{{ booking_count }}</span></a>
+        <a href="{{ url_for('profile') }}">👤 {{ current_user.full_name.split()[0] }}</a>
+        {% if session.get('is_admin') %}
+          <a href="{{ url_for('admin_dashboard') }}" class="admin-link">⚙ Admin</a>
+        {% endif %}
+        <a href="{{ url_for('logout') }}">Logout</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Login</a>
+        <a href="{{ url_for('register') }}">Register</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+<div class="subnav">
+  <div class="container specialty-links">
+    <a href="{{ url_for('index') }}">All Specialties</a>
+    {% for s in nav_specialties %}
+      <a href="{{ url_for('index', specialty=s.id) }}">{{ s.name }}</a>
+    {% endfor %}
+  </div>
+</div>
+<main class="container main-content">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">
+  <div class="container">© 2026 DocBook — Online Doctor Appointments</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Login - DocBook{% endblock %}
+{% block content %}
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-icon">🏥</div>
+    <h2>Login to DocBook</h2>
+    <form method="post">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="Enter username" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Enter password" required>
+      </div>
+      <button type="submit" class="btn btn-full btn-large">Login</button>
+    </form>
+    <p class="auth-link">Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+    <p class="auth-hint">Admin? Login with: admin / admin123 (after /seed)</p>
+  </div>
+</div>
+{% endblock %}

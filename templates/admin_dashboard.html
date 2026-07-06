@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard - DocBook{% endblock %}
+{% block content %}
+<div class="admin-topbar">
+  <h1>⚙ Admin Dashboard</h1>
+  <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline">← View Site</a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon" style="background:#dbeafe">🏥</div><div><div class="stat-num">{{ specialty_count }}</div><div class="stat-label">Specialties</div></div></div>
+  <div class="stat-card"><div class="stat-icon" style="background:#dcfce7">👨‍⚕️</div><div><div class="stat-num">{{ doctor_count }}</div><div class="stat-label">Doctors</div></div></div>
+  <div class="stat-card"><div class="stat-icon" style="background:#fef9c3">📅</div><div><div class="stat-num">{{ appointment_count }}</div><div class="stat-label">Appointments</div></div></div>
+  <div class="stat-card"><div class="stat-icon" style="background:#f3e8ff">👥</div><div><div class="stat-num">{{ users_count }}</div><div class="stat-label">Users</div></div></div>
+</div>
+
+<!-- Tab nav -->
+<div class="admin-tabs">
+  <a href="#doctors" class="admin-tab">👨‍⚕️ Doctors</a>
+  <a href="#specialties" class="admin-tab">🏥 Specialties</a>
+  <a href="#appointments" class="admin-tab">📅 Appointments</a>
+  <a href="#users" class="admin-tab">👥 Users</a>
+</div>
+
+<!-- DOCTORS SECTION -->
+<div id="doctors" class="admin-section">
+  <div class="section-header">
+    <h2>👨‍⚕️ Manage Doctors</h2>
+    <button class="btn btn-sm" onclick="toggleForm('add-doctor-form')">+ Add Doctor</button>
+  </div>
+
+  <!-- Add Doctor Form -->
+  <div id="add-doctor-form" class="collapsible-form" style="display:none">
+    <h3>Add New Doctor</h3>
+    <form method="post" action="{{ url_for('add_doctor') }}" enctype="multipart/form-data" class="admin-form">
+      <div class="form-row">
+        <div class="form-group"><label>Full Name *</label><input type="text" name="name" placeholder="Dr. John Smith" required></div>
+        <div class="form-group"><label>Specialty *</label>
+          <select name="specialty_id" required>
+            <option value="">Select specialty</option>
+            {% for s in specialties %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Qualification *</label><input type="text" name="qualification" placeholder="MBBS, MD Cardiology" required></div>
+        <div class="form-group"><label>Experience (years)</label><input type="number" name="experience_years" value="1" min="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Consultation Fee (₹) *</label><input type="number" name="consultation_fee" step="0.01" min="0" placeholder="500" required></div>
+        <div class="form-group"><label>Discount (%)</label><input type="number" name="discount_percentage" value="0" min="0" max="100"></div>
+        <div class="form-group"><label>Available Slots</label><input type="number" name="available_slots" value="10" min="0"></div>
+      </div>
+      <div class="form-group"><label>About Doctor</label><textarea name="about" rows="3" placeholder="Brief bio and specialization..."></textarea></div>
+      <div class="form-group"><label>Doctor Photo</label><input type="file" name="image" accept="image/*"></div>
+      <button type="submit" class="btn">✅ Add Doctor</button>
+    </form>
+  </div>
+
+  <!-- Doctors Table -->
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Photo</th><th>Name</th><th>Specialty</th><th>Fee</th><th>Slots</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for doc in doctors %}
+        <tr>
+          <td><img src="{{ url_for('uploaded_file', filename='doctors/' + doc.image_filename) }}" class="table-avatar"></td>
+          <td><strong>{{ doc.name }}</strong><br><small>{{ doc.qualification }}</small></td>
+          <td><span class="specialty-tag sm">{{ doc.specialty.name }}</span></td>
+          <td>₹{{ '%.0f'|format(doc.final_fee) }}{% if doc.discount_percentage > 0 %}<br><small class="text-muted">was ₹{{ '%.0f'|format(doc.consultation_fee) }}</small>{% endif %}</td>
+          <td>{{ doc.available_slots }}</td>
+          <td><span class="status-badge {% if doc.available %}status-active{% else %}status-inactive{% endif %}">{% if doc.available %}Active{% else %}Inactive{% endif %}</span></td>
+          <td class="action-btns">
+            <button class="btn btn-sm" onclick="toggleForm('edit-doc-{{ doc.id }}')">Edit</button>
+            <form method="post" action="{{ url_for('delete_doctor', did=doc.id) }}" style="display:inline" onsubmit="return confirm('Deactivate this doctor?')">
+              <button type="submit" class="btn btn-sm btn-danger">Deactivate</button>
+            </form>
+          </td>
+        </tr>
+        <!-- Edit form row -->
+        <tr id="edit-doc-{{ doc.id }}" style="display:none" class="edit-row">
+          <td colspan="7">
+            <form method="post" action="{{ url_for('edit_doctor', did=doc.id) }}" enctype="multipart/form-data" class="admin-form inline-edit">
+              <div class="form-row">
+                <div class="form-group"><label>Name</label><input type="text" name="name" value="{{ doc.name }}"></div>
+                <div class="form-group"><label>Specialty</label>
+                  <select name="specialty_id">{% for s in specialties %}<option value="{{ s.id }}" {% if s.id == doc.specialty_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label>Qualification</label><input type="text" name="qualification" value="{{ doc.qualification }}"></div>
+                <div class="form-group"><label>Experience (yrs)</label><input type="number" name="experience_years" value="{{ doc.experience_years }}"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label>Fee (₹)</label><input type="number" name="consultation_fee" step="0.01" value="{{ doc.consultation_fee }}"></div>
+                <div class="form-group"><label>Discount (%)</label><input type="number" name="discount_percentage" value="{{ doc.discount_percentage }}"></div>
+                <div class="form-group"><label>Slots</label><input type="number" name="available_slots" value="{{ doc.available_slots }}"></div>
+              </div>
+              <div class="form-group"><label>About</label><textarea name="about" rows="2">{{ doc.about }}</textarea></div>
+              <div class="form-row">
+                <div class="form-group"><label>New Photo</label><input type="file" name="image" accept="image/*"></div>
+                <div class="form-group"><label>Available</label><input type="checkbox" name="available" {% if doc.available %}checked{% endif %} style="width:auto;margin-top:10px"></div>
+              </div>
+              <button type="submit" class="btn">💾 Save Changes</button>
+              <button type="button" class="btn btn-outline" onclick="toggleForm('edit-doc-{{ doc.id }}')">Cancel</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-cell">No doctors yet. Add one above!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SPECIALTIES SECTION -->
+<div id="specialties" class="admin-section">
+  <div class="section-header">
+    <h2>🏥 Manage Specialties</h2>
+    <button class="btn btn-sm" onclick="toggleForm('add-spec-form')">+ Add Specialty</button>
+  </div>
+  <div id="add-spec-form" class="collapsible-form" style="display:none">
+    <h3>Add New Specialty</h3>
+    <form method="post" action="{{ url_for('add_specialty') }}" class="admin-form">
+      <div class="form-row">
+        <div class="form-group"><label>Name *</label><input type="text" name="name" placeholder="e.g. Cardiology" required></div>
+        <div class="form-group"><label>Description</label><input type="text" name="description" placeholder="Brief description..."></div>
+      </div>
+      <button type="submit" class="btn">✅ Add Specialty</button>
+    </form>
+  </div>
+  <div class="specialty-list">
+    {% for s in specialties %}
+    <div class="specialty-item">
+      <div><strong>{{ s.name }}</strong><br><small>{{ s.description }}</small><br><small class="text-muted">{{ s.doctors|length }} doctor(s)</small></div>
+      <form method="post" action="{{ url_for('delete_specialty', sid=s.id) }}" onsubmit="return confirm('Delete {{ s.name }}?')">
+        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+      </form>
+    </div>
+    {% else %}
+    <p class="empty-cell">No specialties yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- APPOINTMENTS SECTION -->
+<div id="appointments" class="admin-section">
+  <h2>📅 All Appointments</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Patient</th><th>Doctors/Details</th><th>Total</th><th>Status</th><th>Date</th><th>Update</th></tr></thead>
+      <tbody>
+        {% for appt in appointments %}
+        <tr>
+          <td>#{{ appt.id }}</td>
+          <td>{{ appt.user.username }}</td>
+          <td>{% for item in appt.items %}<div><strong>{{ item.doctor_name }}</strong> — {{ item.patient_name }}<br><small>{{ item.appointment_date }} · {{ item.time_slot }}</small></div>{% endfor %}</td>
+          <td>₹{{ '%.2f'|format(appt.total_amount) }}</td>
+          <td><span class="status-badge status-{{ appt.status|lower }}">{{ appt.status }}</span></td>
+          <td>{{ appt.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <form method="post" action="{{ url_for('update_appointment_status', appointment_id=appt.id) }}" class="inline-form">
+              <select name="status" class="mini-select">
+                {% for s in ['Pending','Paid','Confirmed','Completed','Cancelled'] %}
+                  <option {% if appt.status == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm">Update</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-cell">No appointments yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- USERS SECTION -->
+<div id="users" class="admin-section">
+  <h2>👥 Registered Users</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Joined</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><div class="name-cell"><div class="mini-avatar">{{ u.full_name[0] }}</div>{{ u.full_name }}</div></td>
+          <td>@{{ u.username }}</td>
+          <td>{{ u.email }}</td>
+          <td><span class="status-badge {% if u.is_admin %}status-admin{% else %}status-active{% endif %}">{% if u.is_admin %}Admin{% else %}User{% endif %}</span></td>
+          <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            {% if not u.is_admin %}
+            <form method="post" action="{{ url_for('delete_user', uid=u.id) }}" onsubmit="return confirm('Delete this user?')">
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-cell">No users yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function toggleForm(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+// Highlight active tab from hash
+function highlightTab() {
+  const hash = window.location.hash || '#doctors';
+  document.querySelectorAll('.admin-tab').forEach(t => {
+    t.classList.toggle('active', t.getAttribute('href') === hash);
+  });
+}
+window.addEventListener('hashchange', highlightTab);
+window.addEventListener('load', highlightTab);
+</script>
+{% endblock %}

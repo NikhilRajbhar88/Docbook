@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Booking Cart - DocBook{% endblock %}
+{% block content %}
+<h1 class="page-title">🗓 Booking Cart</h1>
+{% if items %}
+<div class="cart-layout">
+  <div class="cart-items">
+    {% for item in items %}
+    <div class="cart-item">
+      <img src="{{ url_for('uploaded_file', filename='doctors/' + item.doctor.image_filename) }}" alt="{{ item.doctor.name }}" class="cart-item-img">
+      <div class="cart-item-info">
+        <h3>{{ item.doctor.name }}</h3>
+        <p class="specialty-tag sm">{{ item.doctor.specialty.name }}</p>
+        <div class="booking-details">
+          <p>👤 Patient: <strong>{{ item.patient_name }}</strong></p>
+          <p>📅 Date: <strong>{{ item.appointment_date }}</strong></p>
+          <p>⏰ Time: <strong>{{ item.time_slot }}</strong></p>
+          {% if item.notes %}<p>📝 {{ item.notes }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="cart-item-fee">
+        <p class="fee-amount">₹{{ '%.0f'|format(item.doctor.final_fee) }}</p>
+        <a href="{{ url_for('remove_booking', item_id=item.id) }}" class="remove-link">Remove</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="cart-summary">
+    <h3>Summary</h3>
+    <div class="summary-row"><span>Consultations</span><span>{{ items|length }}</span></div>
+    <div class="summary-row total-row"><span><strong>Total</strong></span><span><strong>₹{{ total }}</strong></span></div>
+    <a href="{{ url_for('create_appointment') }}" class="btn btn-full btn-large">Proceed to Payment →</a>
+    <a href="{{ url_for('index') }}" class="back-link" style="display:block;margin-top:12px;text-align:center">← Add More Doctors</a>
+  </div>
+</div>
+{% else %}
+<div class="empty-state">
+  <p>🗓 No bookings yet.</p>
+  <a href="{{ url_for('index') }}" class="btn">Find Doctors</a>
+</div>
+{% endif %}
+{% endblock %}
